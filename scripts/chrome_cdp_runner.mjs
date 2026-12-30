@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadPathConfig } from './lib/path_config.mjs';
+import { loadPathConfig, isNativeLinux } from './lib/path_config.mjs';
 import * as web from './lib/web_helpers.mjs';
 
 // 사용: node chrome_cdp_runner.mjs <실행 요청.json> [<사용자 요청.json>]
@@ -430,7 +430,7 @@ process.on('unhandledRejection', (reason) => {
 // Windows Node가 UV_HANDLE_CLOSING 단언으로 죽으므로(종료 코드 9) exitCode만 정하고 자연 종료한다.
 async function runProbe() {
   try {
-    if (process.platform !== 'win32') throw new Error('이 러너는 Windows Node에서 실행해야 합니다.');
+    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows 또는 네이티브 Linux에서 실행해야 합니다.');
     if (action === 'ping') {
       const state = await probeBrowser();
       emit({ ok: true, port: Number(port), profile, ...state });
@@ -450,7 +450,7 @@ async function runProbe() {
 
 async function runMain() {
   try {
-    if (process.platform !== 'win32') throw new Error('이 러너는 Windows Node에서 실행해야 합니다.');
+    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows 또는 네이티브 Linux에서 실행해야 합니다.');
     if (!action) throw new Error('작업 이름이 없습니다.');
     if (STOPPABLE.has(action) && stopRequested()) {
       const stopped = new Error('중지 파일(state\\STOP)이 있어 조작 명령을 거부합니다. 재개하려면 cu resume을 실행하세요.');
@@ -618,7 +618,7 @@ async function runMain() {
         const mode = action === 'setvalue' ? 'native' : (action === 'keys' ? 'keys' : (options.mode || 'fill'));
         const typed = options.label && !options.valueFile && !A2 ? A1 : readValueOption();
         phase = 'acting';
-        result = await web.setValue(scope, target, typed, { mode, timeout, requireEmpty: Boolean(options.requireEmpty), counter: options.counter || null, allowSecret: Boolean(options.allowSecret), numeric: Boolean(options.numeric) });
+        result = await web.setValue(scope, target, typed, { mode, timeout, requireEmpty: Boolean(options.requireEmpty), counter: options.counter || null, numeric: Boolean(options.numeric) });
         result.typed = options.label ? `label:${options.label}` : A1;
         verified = result.verified;
         break;
@@ -937,8 +937,8 @@ async function runMain() {
         break;
       }
       case 'handoff': {
-        // 로그인·MFA·CAPTCHA는 사람이 이 창에서 직접 한다. 자동화는 창을 앞에 띄우고 끝날 때까지 기다린다.
-        const reason = A1 || options.reason || '로그인·인증을 이 창에서 직접 완료해 주세요';
+        // 휴대폰 승인처럼 에이전트가 할 수 없는 단계만 넘긴다. 자동화는 창을 앞에 띄우고 끝날 때까지 기다린다.
+        const reason = A1 || options.reason || '남은 인증 단계를 완료해 주세요';
         const limit = Number(options.timeout || 600000);
         await web.normalizeWindow(page);
         await page.bringToFront();
@@ -1190,7 +1190,7 @@ async function runMain() {
     audit({ ok, outcome, target: withoutQuery(page?.url()), evidence, code: report.code, idemKey: options.idemKey || undefined, script: result.sha256 || undefined, dialogs: dialogLog.length || undefined, writeRequests: writeLog.length || undefined });
   } catch (error) {
     // 대상 찾기·모호함·덮임·중복 같은 실패는 실제 조작 전에 멈춘 것이다.
-    const beforeAction = ['ambiguous', 'covered', 'not_found', 'disabled', 'not_empty', 'no_target', 'duplicate', 'busy', 'stopped', 'file_missing', 'secret_field'].includes(error?.code);
+    const beforeAction = ['ambiguous', 'covered', 'not_found', 'disabled', 'not_empty', 'no_target', 'duplicate', 'busy', 'stopped', 'file_missing'].includes(error?.code);
     const outcome = isWrite ? ((dryRun || phase === 'prepare' || beforeAction) ? 'not_done' : 'unknown') : undefined;
     if (actsForReal && options.idemKey && outcome === 'unknown') recordIdempotent(String(options.idemKey), outcome, { error: String(error?.message || error).slice(0, 200) });
     const report = {

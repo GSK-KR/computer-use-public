@@ -140,7 +140,29 @@ function chooseFile(config, field, envWsl, envWin, fallback) {
   return explicit ? resolveWslPath(explicit) : resolveWslPath(fallback);
 }
 
+export function isNativeLinux() {
+  if (process.platform !== 'linux' || process.env.WSL_INTEROP || process.env.WSL_DISTRO_NAME) return false;
+  try { return !/microsoft|wsl/iu.test(readFileSync('/proc/version', 'utf8')); } catch { return false; }
+}
+
 export function loadPathConfig(options = {}) {
+  if (isNativeLinux()) {
+    const root = resolve(env('CU_REPO_ROOT_LINUX') || defaultRepoRoot);
+    const state = resolve(env('CU_STATE_DIR_LINUX') || join(root, 'state', 'linux'));
+    const shots = join(state, 'shots');
+    const result = { schema: 'computer-use.path-config.v1', platform: 'linux', configLoaded: false,
+      configFile: join(state, 'config.json'), defaultConsolePort: 8766,
+      chromeCdpPort: Number(env('CU_CHROME_CDP_PORT') || 9224), agentProvider: 'claude',
+      allowCloudOcr: false, allowCloudTranslation: false, sqlite3Path: 'sqlite3',
+      webCdpScript: join(root, 'scripts', 'chrome_cdp_runner.mjs') };
+    for (const [key, value] of Object.entries({repoRoot: root, mirrorRoot: root, scriptsDir: join(root, 'scripts'),
+        shotsDir: shots, stateDir: state, runsDir: join(state, 'runs'), docsDir: join(root, 'docs'),
+        wechatDb: join(shots, 'wechat_local.sqlite3')})) {
+      result[key + 'Wsl'] = value; result[key + 'Win'] = value;
+    }
+    result.windowsScriptsDirWsl = join(root, 'scripts');
+    return result;
+  }
   const defaultRepoRootLocal = resolveLocalPath(env('CU_REPO_ROOT_WIN') || options.repoRootWin || defaultRepoRoot);
   const repoRootWsl = resolveWslPath(env('CU_REPO_ROOT_WSL') || options.repoRootWsl || defaultRepoRoot);
   const defaultConfigFile = process.platform === 'win32'

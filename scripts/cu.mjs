@@ -6,7 +6,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadPathConfig, wslPathToWindows } from './lib/path_config.mjs';
+import { loadPathConfig, wslPathToWindows, isNativeLinux } from './lib/path_config.mjs';
+
+import { runWebAction } from './lib/web_client.mjs';
 
 const scriptsDir = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = resolve(scriptsDir, '..');
@@ -75,7 +77,7 @@ function toWinPath(file) {
   if (!value) return '';
   if (/^[A-Za-z]:[\\/]/u.test(value) || value.startsWith('\\\\')) return value;
   const absolute = isAbsolute(value) ? value : resolve(process.cwd(), value);
-  return isWin ? absolute : wslPathToWindows(absolute);
+  return isWin || isNativeLinux() ? absolute : wslPathToWindows(absolute);
 }
 
 function scriptPathWin(name) {
@@ -227,6 +229,13 @@ function buildWebRequest(action, positional, flags) {
 function runWeb(positional, flags) {
   const action = positional[0] || 'pages';
   const rest = positional.slice(1);
+  if (isNativeLinux()) {
+    if (WEB_WRITE.has(action)) refuseIfStopped();
+    return passthrough(runWebAction(buildWebRequest(action, rest, flags), {
+      port: flags.port, noAutostart: Boolean(flags['no-autostart']),
+      timeoutMs: Number(flags['timeout-ms'] || 300000), config,
+    }));
+  }
   if (action === 'profile') {
     const sub = rest[0] || 'list';
     if (sub === 'list') return passthrough(powershell('chrome_profiles.ps1', ['-Action', 'list', ...(flags['show-query'] ? ['-ShowQuery'] : [])]));
@@ -633,7 +642,7 @@ function usage() {
   check | doctor                       패키지·Windows 연결·앱 준비 상태
   stop | resume | status               조작 중지 장치(state\\STOP)
 
-웹 (보이는 Windows Chrome, 계정별 전용 프로필, --url 주소일부로 탭 지정)
+웹 (Windows·네이티브 Linux Chrome, 계정별 전용 프로필, --url 주소일부로 탭 지정)
   web pages|ping|health [--close-hung]|profiles
   web goto URL [--new-tab] | reload | read [--selector S] [--frame F|all] | frames | inspect [--aria] [--frame all]
   web find|clicktext 글자 [--exact|--contains] [--nth N] [--within S] [--frame F|auto] [--force]

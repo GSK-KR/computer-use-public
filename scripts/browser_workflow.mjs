@@ -16,7 +16,7 @@ import {
   toCsv,
   isoNow,
 } from './lib/cu_common.mjs';
-import { loadPathConfig, wslPathToWindows } from './lib/path_config.mjs';
+import { loadPathConfig, wslPathToWindows, isNativeLinux } from './lib/path_config.mjs';
 import { runWebAction } from './lib/web_client.mjs';
 
 const args = parseArgs();
@@ -145,7 +145,7 @@ function stepOptions(step) {
 }
 
 function cdpFilePath(file) {
-  if (process.platform === 'win32' || !String(file || '').startsWith('/')) return file;
+  if (process.platform === 'win32' || isNativeLinux() || !String(file || '').startsWith('/')) return file;
   return wslPathToWindows(file);
 }
 
@@ -291,7 +291,7 @@ async function executeRecipe(recipeFile, mode) {
         const r = cdp('session', step.identity || '', opts);
         const status = r.parsed?.status || 'UNKNOWN';
         ok = step.identity ? status === 'LOGGED_IN' : status !== 'LOGIN_WALL';
-        message = ok ? `session ${status}` : `session not ready: ${status}. 사람이 로그인한 뒤 handoff 단계로 이어서 진행합니다.`;
+        message = ok ? `session ${status}` : `session not ready: ${status}. 로그인을 끝낸 뒤 다시 실행합니다.`;
       } else {
         const r = cdp('handoff', step.reason || '', { ...opts, timeout: Number(step.timeout || 600000) });
         ok = r.ok;
@@ -502,7 +502,8 @@ try {
       schema: 'browser.doctor.v1',
       status: res.ok ? 'PASS' : 'FAIL',
       node: process.version,
-      windows_chrome_auto_start: true,
+      windows_chrome_auto_start: !isNativeLinux(),
+      linux_chrome_auto_start: isNativeLinux(),
       profile: args.profile || 'default',
       cdp_port: res.parsed?.port || null,
       pages: res.parsed?.count || 0,

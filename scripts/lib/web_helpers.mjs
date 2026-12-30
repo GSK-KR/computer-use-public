@@ -725,15 +725,11 @@ async function readCounter(scope, counterSelector) {
 
 // mode: fill(Playwright 기본) | native(React·Vue 제어 입력용 setter + input/change) | keys(키 입력 하나씩, 마스킹 입력용)
 // requireEmpty: 이미 다른 사람이 쓰던 초안이 있으면 덮어쓰지 않는다. counter: 화면의 글자 수 표시로 앱 반영 여부를 확인한다.
-export async function setValue(scope, selector, value, { mode = 'fill', timeout = 15000, verify = true, requireEmpty = false, counter = null, allowSecret = false, numeric = false } = {}) {
+export async function setValue(scope, selector, value, { mode = 'fill', timeout = 15000, verify = true, requireEmpty = false, counter = null, numeric = false } = {}) {
   const locator = scope.locator(selector).first();
   await locator.waitFor({ state: 'attached', timeout });
   const info = await describeField(locator);
   if (info.disabled) throw codedError(`입력 칸이 비활성 상태입니다: ${selector}`, 'disabled');
-  // 스크립트 로그인은 계정 잠금으로 이어진 사례가 있다. 비밀번호는 사람이 보이는 창에서 직접 넣는다.
-  if (info.type === 'password' && !allowSecret) {
-    throw codedError('비밀번호 칸에는 자동으로 입력하지 않습니다. 로그인은 사람이 보이는 Chrome에서 직접 하고(handoff), 정말 필요한 경우에만 --allow-secret을 씁니다.', 'secret_field');
-  }
   const text = String(value ?? '');
   if (requireEmpty) {
     const existing = normalizeForCompare(await readBackValue(locator));

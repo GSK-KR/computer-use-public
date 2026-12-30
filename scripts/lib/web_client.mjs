@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadPathConfig, wslPathToWindows } from './path_config.mjs';
+import { loadPathConfig, wslPathToWindows, isNativeLinux } from './path_config.mjs';
 
 const libDir = fileURLToPath(new URL('.', import.meta.url));
 const scriptsDir = resolve(libDir, '..');
@@ -14,7 +14,7 @@ export function toWindowsPath(file) {
   if (!value) return '';
   if (/^[A-Za-z]:[\\/]/u.test(value) || value.startsWith('\\\\')) return value;
   const absolute = isAbsolute(value) ? value : resolve(process.cwd(), value);
-  return process.platform === 'win32' ? absolute : wslPathToWindows(absolute);
+  return process.platform === 'win32' || isNativeLinux() ? absolute : wslPathToWindows(absolute);
 }
 
 function lastJson(text) {
@@ -27,6 +27,15 @@ function lastJson(text) {
 
 // request: { action, arg1, arg2, url, profile, profileDir, options }
 export function runWebAction(request, { port, noAutostart = false, timeoutMs = 300000, config = loadPathConfig() } = {}) {
+  if (isNativeLinux()) {
+    const result = spawnSync(process.execPath, [join(scriptsDir, 'linux_web.mjs')], {
+      input: JSON.stringify({request, port, noAutostart}), encoding: 'utf8', timeout: timeoutMs,
+      maxBuffer: 128 * 1024 * 1024,
+    });
+    const stdout = String(result.stdout || ''); const stderr = String(result.stderr || '');
+    const parsed = lastJson(stdout);
+    return {ok: result.status === 0 && parsed?.ok !== false, status: result.status ?? 1, stdout, stderr, parsed};
+  }
   const isWin = process.platform === 'win32';
   const stateLocal = isWin ? config.stateDirWin : config.stateDirWsl;
   const tmpDir = join(stateLocal, 'tmp');

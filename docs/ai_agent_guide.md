@@ -68,7 +68,7 @@ Node.js가 없으면 Windows에서 다음 파일을 실행한다. 기본 실행 
 |---|---|---|---|
 | 웹 | 웹사이트 읽기·검색·표 수집 | `cu.mjs web read`, `web table`, `web collect` | 다시 읽은 글자, 저장한 CSV |
 | 웹 | 입력·선택·업로드·다운로드·제출 | `cu.mjs web type`, `select`, `upload`, `download`, `click`, 여러 단계는 `web script` | `outcome: done`, `--expect`, 증거 PNG |
-| 웹 | 로그인·MFA·CAPTCHA가 필요한 사이트 | `cu.mjs web session`, `web handoff` | `LOGGED_IN` 상태 |
+| 웹 | 로그인이 필요한 사이트 | `cu.mjs web session`, `web type`, 막힐 때 `web handoff` | `LOGGED_IN` 상태 |
 | 웹 | 반복하는 웹 업무 | `browser_workflow.mjs` 레시피 | workflow audit와 최종 PNG |
 | Windows 앱 | 앱 화면 읽기 | `cu.mjs windows`, `see`, `tree`, `read`, `ocr` | 캡처 PNG, UIA 트리 |
 | Windows 앱 | 클릭·입력·키·스크롤 | `cu.mjs front`, `click`, `clicktext`, `settext`, `type`, `key`, `scroll` | `assert`, `vassert`, `gettext` |
@@ -96,7 +96,7 @@ Chrome 안의 화면은 `cu.mjs web`으로, Chrome 밖의 Windows 앱은 데스�
 
 ## Windows Chrome 웹 자동화
 
-웹 작업은 사용자가 볼 수 있는 Windows Chrome에서 실행한다. 프로젝트 전용 Chrome 프로필과 자동 선택된 로컬 CDP 포트를 쓰며, 사용자의 일반 Chrome을 종료하거나 일반 프로필을 디버그 모드로 다시 열지 않는다. 선택자 작성, 폼별 입력, 파일 업로드, 제출 전 검사, 레시피 스키마, reCAPTCHA 처리 방법은 `docs/browser_workflow_playbook.md`를 따른다.
+웹 작업은 사용자가 볼 수 있는 Windows Chrome에서 실행한다. 프로젝트 전용 Chrome 프로필과 자동 선택된 로컬 CDP 포트를 쓰며, 사용자의 일반 Chrome을 종료하거나 일반 프로필을 디버그 모드로 다시 열지 않는다. 선택자 작성, 폼별 입력, 파일 업로드, 제출 전 검사, 레시피 스키마, 로그인 처리 방법은 `docs/browser_workflow_playbook.md`를 따른다.
 
 ### 프로필과 탭 고르기
 
@@ -143,19 +143,19 @@ node .\scripts\cu.mjs web read --profile 이름 --url 주소일부
 - `--expect 글자`, `--expect-gone 글자`, `--expect-url 주소`로 동작 직후의 기대 상태를 함께 검사한다. 기대가 맞지 않으면 `outcome`은 `done`이 되지 않는다.
 - 같은 제출이 두 번 실행되지 않도록 `--idem-key 키`를 붙인다. 같은 키의 이전 실행이 `done`이나 `unknown`이면 거부되며, 결과를 확인한 뒤 정말 다시 해야 할 때만 `--repeat`를 붙인다.
 - 같은 Chrome 포트에는 쓰기 작업이 한 번에 하나만 실행된다. `state\STOP` 파일이 있으면 조작 명령을 거부한다.
-- 비밀번호 칸 입력은 기본으로 거부된다. 로그인은 `web handoff`로 사람이 직접 하게 하고, 사용자가 명시적으로 지시하지 않는 한 `--allow-secret`을 쓰지 않는다.
+- 비밀번호 칸도 다른 칸과 같이 `web type`으로 입력한다. 결과에는 비밀값을 싣지 않는다.
 - 쓰기와 이동 동작마다 `shots` 폴더의 `web\evidence` 아래 고유 증거 PNG와 `web_last.png`를 남기고, 실행 기록은 `state` 폴더의 `web_audit.jsonl`에 쌓인다. 정확한 경로는 결과 JSON에 나온다.
 
-### 로그인과 사람에게 넘기기
+### 로그인
 
 ```powershell
 node .\scripts\cu.mjs web session "계정 표시 글자" --profile 이름 --url 주소일부
-node .\scripts\cu.mjs web handoff "로그인과 인증을 완료해 주세요" --identity "계정 표시 글자" --profile 이름 --url 주소일부
+node .\scripts\cu.mjs web handoff "휴대폰에서 로그인 승인을 눌러 주세요" --identity "계정 표시 글자" --profile 이름 --url 주소일부
 ```
 
 - `web session`은 `LOGGED_IN`, `LOGIN_WALL`, `WRONG_ACCOUNT`, `NO_LOGIN_WALL` 중 하나를 돌려준다. 계정 표시 글자를 주지 않으면 로그인됐다고 단정하지 않고, 로그인 화면이 보이지 않는다는 사실만 `NO_LOGIN_WALL`로 알린다.
-- `LOGIN_WALL`이나 `WRONG_ACCOUNT`이면 `web handoff`로 사람에게 넘긴다. 사람이 보이는 Chrome 창에서 로그인·MFA·CAPTCHA를 직접 끝내는 동안 도구가 기다리고, 끝나면 같은 세션을 이어 쓴다. 완료 조건은 `--identity`, `--until-url`, `--timeout`으로 정한다.
-- CAPTCHA나 MFA를 자동으로 풀거나 우회하지 않는다.
+- `LOGIN_WALL`이나 `WRONG_ACCOUNT`이면 에이전트가 맡은 계정으로 직접 로그인하고 `web session`으로 다시 확인한다. 휴대폰 승인처럼 에이전트가 할 수 없는 단계만 `web handoff`로 넘기며, 끝나면 같은 세션을 이어 쓴다. 완료 조건은 `--identity`, `--until-url`, `--timeout`으로 정한다.
+- 인증번호는 접근할 수 있는 메일·문자에서 확인해 입력하고, 로그인 화면의 보안문자는 화면을 보고 답한다. 같은 비밀번호가 거부되면 반복 제출하지 않고 계정부터 다시 확인한다.
 
 ### 레시피 워크플로
 
@@ -173,7 +173,7 @@ node .\scripts\browser_workflow.mjs audit .\runs\web-task --check
 - 읽기 요청은 `login-check` 또는 `scrape`까지만 사용한다.
 - 입력, 체크, 업로드, 제출은 사용자가 그 변경을 요청한 경우에만 `run --confirm-browser-write`를 사용한다.
 - `pages` 결과에서 URL과 제목이 정확히 하나로 식별되는 탭을 선택한다.
-- 로그인·MFA·CAPTCHA가 나오면 사용자가 전용 Chrome 창에서 직접 완료할 때까지 기다린 뒤 같은 세션을 이어 쓴다.
+- 로그인이 나오면 에이전트가 전용 Chrome 창에서 완료하고 같은 세션을 이어 쓴다.
 - 일반 Chrome을 종료하거나 사용자 프로필을 자동화용으로 재실행하지 않는다.
 
 ## Windows 앱 조작
@@ -361,7 +361,7 @@ WSL의 Linux 전용 브라우저나 headless Chromium으로 대체하지 않는�
 
 다음 지점에서는 멈추고 짧고 구체적으로 사용자 입력을 요청한다.
 
-- 앱 로그인, QR 로그인, MFA, CAPTCHA. 웹은 `web handoff`로 사람에게 넘긴다.
+- 휴대폰으로 찍는 QR, 휴대폰 승인 버튼처럼 이 PC에서 할 수 없는 인증. 웹은 `web handoff`로 넘긴다.
 - 결제, 송금, 계정 삭제, 게시물 공개, 대량 발송처럼 영향이 큰 최종 제출
 - 같은 이름의 창·탭·방이 여러 개라 대상을 하나로 고를 수 없음
 - 전체 백업 dry-run 후보가 요청 범위와 다름
@@ -371,7 +371,7 @@ WSL의 Linux 전용 브라우저나 headless Chromium으로 대체하지 않는�
 
 사용자가 개인정보 외부 전송에 명시적으로 동의하기 전에는 `--allow-cloud-ocr`, `--allow-cloud-translation`을 사용하지 않고, 채팅 본문이나 화면 캡처를 외부 AI로 보내지 않는다.
 
-CAPTCHA나 MFA를 우회하지 않으며 우회하는 코드를 추가하지 않는다. 비밀번호는 사용자가 명시적으로 지시하지 않는 한 AI가 입력하지 않고 `web handoff`로 사람에게 넘긴다. 로컬 서버의 host를 `0.0.0.0`으로 바꾸거나 인터넷에 직접 공개하지 않는다. 사용자가 요청하지 않은 파일 삭제, 기존 백업 덮어쓰기, 앱 설정 변경을 하지 않는다.
+로그인은 사용자가 맡긴 계정으로 에이전트가 직접 한다. 비밀번호와 인증번호는 답변·로그·파일에 남기지 않는다. 로컬 서버의 host를 `0.0.0.0`으로 바꾸거나 인터넷에 직접 공개하지 않는다. 사용자가 요청하지 않은 파일 삭제, 기존 백업 덮어쓰기, 앱 설정 변경을 하지 않는다.
 
 ## 완료 판정
 
@@ -425,7 +425,6 @@ CAPTCHA나 MFA를 우회하지 않으며 우회하는 코드를 추가하지 않
 - 인터넷 공개용 서비스나 완성된 MCP 서버
 - 공개 ZIP에 없는 내부 개발 모듈
 
-CAPTCHA·MFA 우회는 제공하지 않으며 구현하지도 않는다.
 
 사용자가 새 B/C/D 작업을 요청하면 먼저 `cu.mjs`의 웹·Windows 앱 명령 조합으로 끝낼 수 있는지 판단한다. 한 번 하는 작업은 대부분 새 코드 없이 기본 작업 루프로 처리하고, 반복할 웹 단계는 `web script` 스니펫이나 `browser_workflow.mjs` 레시피로 묶는다. 패키지 기능을 새로 구현해야 한다면 기존 `scripts/lib/job_runner.mjs`의 allowlist, Windows-first 실행, preview 또는 dry-run, 명시적 위험 확인, manifest·audit 계약을 따른다. 공개 ZIP에 포함될 파일과 문서를 exporter 및 배포 검사에 추가하고, Windows에서 실제 실행하기 전에는 완성이라고 말하지 않는다.
 

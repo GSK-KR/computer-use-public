@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { isNativeLinux } from './lib/path_config.mjs';
+import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -75,6 +77,7 @@ const requiredFiles = [
   'README.md',
   'docs/ai_agent_guide.md',
   'docs/browser_workflow_playbook.md',
+  'docs/native_linux.md',
   '1_백업_시작.bat',
   'scripts/ai_project_check.mjs',
   'scripts/doctor.mjs',
@@ -89,6 +92,7 @@ const requiredFiles = [
   'scripts/chrome_profiles.ps1',
   'scripts/cu_web.ps1',
   'scripts/ensure_windows_chrome_cdp.ps1',
+  'scripts/linux_web.mjs',
   'scripts/lib/web_helpers.mjs',
   'scripts/lib/web_client.mjs',
   'scripts/lib/chrome_profiles.ps1',
@@ -111,7 +115,7 @@ function capability({ id, label, files, command, foreground = true, writes = tru
     id,
     label,
     available: missing.length === 0,
-    runtimeReady: missing.length === 0 && (!foreground || windowsReachable),
+    runtimeReady: missing.length === 0 && (!foreground || windowsReachable || (isNativeLinux() && ['web-automation', 'windows-chrome-workflow'].includes(id) && existsSync(process.env.CU_CHROME_PATH || '/usr/bin/google-chrome'))),
     foreground,
     writesLocalData: writes,
     command,
@@ -136,7 +140,7 @@ const capabilities = [
   }),
   capability({
     id: 'web-automation',
-    label: '보이는 Windows Chrome 웹 작업(계정별 프로필·스니펫·검증)',
+    label: 'Windows·Linux Chrome 웹 작업(계정별 프로필·스니펫·검증)',
     files: ['scripts/cu.mjs', 'scripts/cu_web.ps1', 'scripts/chrome_cdp_runner.mjs', 'scripts/lib/web_helpers.mjs', 'scripts/lib/chrome_profiles.ps1', 'scripts/chrome_profiles.ps1'],
     command: 'node .\\scripts\\cu.mjs web pages',
   }),
@@ -193,7 +197,7 @@ const capabilities = [
   }),
   capability({
     id: 'windows-chrome-workflow',
-    label: '보이는 Windows Chrome 웹 자동화',
+    label: 'Windows·Linux Chrome 웹 자동화',
     files: ['scripts/browser_workflow.mjs', 'scripts/chrome_cdp_runner.mjs', 'scripts/cu_web.ps1', 'scripts/ensure_windows_chrome_cdp.ps1'],
     command: 'node .\\scripts\\browser_workflow.mjs doctor',
   }),
@@ -217,7 +221,7 @@ const report = {
   },
   runtime: {
     platform: process.platform,
-    session: process.platform === 'win32' ? 'windows-native' : (isWsl ? 'wsl' : 'non-windows'),
+    session: process.platform === 'win32' ? 'windows-native' : (isWsl ? 'wsl' : (isNativeLinux() ? 'linux-native' : 'non-windows')),
     node: process.version,
     windowsPowerShell,
     windowsReachable,
@@ -228,7 +232,6 @@ const report = {
     localOnlyServer: true,
     cloudChatProcessingDefault: false,
     guiJobsMustBeSequential: true,
-    captchaBypass: false,
   },
   warnings,
 };

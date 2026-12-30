@@ -1,6 +1,6 @@
 # Windows Chrome 웹 자동화 운영 안내
 
-이 문서는 `computer-use`가 웹 작업을 수행할 때 사용하는 Windows Chrome/CDP 구조, 명령, 안전장치, 검증 절차를 설명합니다. AI 작업 도구는 사람이 보는 Windows Chrome을 직접 보고 조작해 웹 작업을 끝까지 처리하고, 사람이 판단해야 하는 지점에서만 멈춥니다. 대상 사용 환경은 Windows이며 WSL은 선택 사항입니다. 화면을 사람이 확인해야 하는 로그인, 폼, 파일 업로드, reCAPTCHA 단계에서는 WSL/WSLg Chrome이나 headless 브라우저를 사용하지 않습니다.
+이 문서는 `computer-use`가 웹 작업을 수행할 때 사용하는 Windows Chrome/CDP 구조, 명령, 안전장치, 검증 절차를 설명합니다. AI 작업 도구는 사람이 보는 Windows Chrome을 직접 보고 조작해 웹 작업을 끝까지 처리하고, 사람이 판단해야 하는 지점에서만 멈춥니다. 대상 사용 환경은 Windows이며 WSL은 선택 사항입니다. 화면을 확인해야 하는 로그인, 폼, 파일 업로드 단계에서는 WSL/WSLg Chrome이나 headless 브라우저를 사용하지 않습니다.
 
 이 프로젝트 밖의 별도 Chrome 자동화 가이드는 필요하지 않습니다. 공개 저장소와 공개 ZIP에도 이 문서, `scripts/cu.mjs`, `scripts/cu_web.ps1`, `scripts/ensure_windows_chrome_cdp.ps1`, `scripts/chrome_profiles.ps1`, `scripts/chrome_cdp_runner.mjs`, `scripts/browser_workflow.mjs`, `scripts/lib/web_helpers.mjs`, `scripts/lib/web_client.mjs`, `scripts/lib/chrome_profiles.ps1`가 함께 들어갑니다. 폴더 전체를 전달하면 설치, 실행, 문제 해결, JSON 워크플로, 연동 방향까지 이 문서만으로 이어서 사용할 수 있습니다.
 
@@ -142,7 +142,7 @@ node scripts/cu.mjs web profile remove work-b
 ```
 
 - 프로필 이름은 영문 소문자·숫자·`-`·`_`로 된 32자 이하이며 `default`는 쓸 수 없습니다.
-- `--profile 이름`만 주면 `state\chrome-cdp-profiles\이름` 폴더를 사용합니다. 처음 쓰는 프로필은 로그인되어 있지 않으므로 `handoff`로 사람이 한 번 로그인합니다.
+- `--profile 이름`만 주면 `state\chrome-cdp-profiles\이름` 폴더를 사용합니다. 처음 쓰는 프로필은 로그인되어 있지 않으므로 에이전트가 한 번 로그인합니다.
 - 상태 파일은 `state\chrome_cdp_이름.json`, 고정 탭은 `state\chrome_cdp_target_이름.json`, 최신 화면은 `shots\web_last_이름.png`입니다.
 - `profile add 이름 --dir 폴더`는 이미 로그인해 둔 기존 전용 자동화 프로필 폴더를 이름에 연결합니다. `--port N`으로 연결 번호를 고정하고 `--note 메모`를 남길 수 있습니다. 등록하지 않고 한 번만 쓰려면 `--profile 이름 --profile-dir 폴더`를 함께 줍니다.
 - 일반 Chrome·Edge의 `User Data` 폴더와 그 하위 폴더는 등록과 실행을 모두 거부합니다.
@@ -194,7 +194,7 @@ node scripts/cu.mjs web read --url account.example.com
 - `--counter 선택자`: 화면의 글자 수 표시(`12/1000` 같은)를 읽어 앱이 입력을 실제로 반영했는지 확인합니다. 바이트로 세는 화면을 고려해 입력 길이의 3배까지 허용합니다.
 - `--require-empty`: 칸에 이미 내용이 있으면 덮어쓰지 않고 `code: "not_empty"`로 멈춥니다. 다른 사람이 쓰던 초안을 지우지 않기 위한 옵션입니다.
 - `--value-file 파일`: 긴 글이나 줄바꿈이 있는 값은 UTF-8 파일로 넘깁니다.
-- 비밀번호 칸(`type=password`)에는 입력하지 않고 `code: "secret_field"`로 멈춥니다. 로그인은 `handoff`로 사람이 보이는 창에서 직접 합니다. `--allow-secret`은 사용자가 명시적으로 요청한 경우에만 씁니다. 이름이나 자동완성 속성이 비밀번호·OTP·인증번호로 보이는 칸은 결과에 값을 싣지 않습니다.
+- 비밀번호 칸(`type=password`)도 입력합니다. 로그인은 에이전트가 직접 합니다. 예전 옵션 `--allow-secret`은 없어도 되며 붙여도 동작은 같습니다. 이름이나 자동완성 속성이 비밀번호·OTP·인증번호로 보이는 칸은 결과에 값을 싣지 않습니다.
 
 ### 텍스트와 숫자
 
@@ -277,7 +277,7 @@ node scripts/cu.mjs web clicktext "삭제" --modal-confirm "삭제하시겠습�
 | 필드 | 의미 |
 |---|---|
 | `outcome: "done"` | 실행했고 취소된 확인창, 실패한 기대 조건, 값 검증 실패, 새 모달이 없습니다. 서버 반영의 증명은 아니므로 결과를 다시 읽습니다. |
-| `outcome: "not_done"` | 실제 조작 전에 멈췄습니다(대상 없음·모호함·덮임·비활성·`not_empty`·중복·잠금·중지·파일 없음·비밀번호 칸, `--dry-run`, 쓰기 요청 없이 확인창 취소). |
+| `outcome: "not_done"` | 실제 조작 전에 멈췄습니다(대상 없음·모호함·덮임·비활성·`not_empty`·중복·잠금·중지·파일 없음, `--dry-run`, 쓰기 요청 없이 확인창 취소). |
 | `outcome: "unknown"` | 조작을 시작한 뒤 실패했거나, 확인창을 취소했는데 쓰기 요청이 보였거나, 기대 조건·값 검증·모달 확인이 실패했거나, 새 모달이 떴습니다. 같은 작업을 다시 하지 말고 결과부터 확인합니다. |
 | `observed` | 작업 전후 비교: `urlChanged`, `newModals`, `toasts`(잠깐 떴다 사라진 알림 포함), `alerts`, `errors`(검증 오류 문구) |
 | `writeRequests` | 작업 중 페이지가 보낸 POST·PUT·PATCH·DELETE 요청(분석·로그 요청 제외, 쿼리 제외 주소와 상태 코드). 화면 반응이 없어도 서버에 반영됐을 수 있다는 신호입니다. |
@@ -369,11 +369,11 @@ node scripts/cu.mjs web pageaudit --checks images,overflow,tiny-text --url examp
 - `capture`는 사람이 보는 탭을 건드리지 않도록 새 탭에서 폭별로 화면 크기를 바꿔 전체 페이지를 찍습니다. 찍기 전에 지연 이미지를 불러오도록 끝까지 내렸다가 돌아옵니다. `--hide-fixed`는 고정 머리글·떠 있는 버튼을 가려 중복 노출을 없애고, `--viewport-only`는 보이는 영역만 찍습니다. 결과 폴더(기본 `shots\web\capture_<시각>`)의 `manifest.json`에 폭, DPR, 파일, CSS 기준 높이(`cssHeight`), 도착 주소, `sha256`, 깨진 이미지·가로 넘침 문제가 기록됩니다.
 - `pageaudit`는 깨진 이미지, 가로 넘침, 너무 작은 글자(`--min-font`, 기본 11px), 콘솔 오류, 실패한 요청을 검사해 `PASS`/`FAIL`을 돌려주고 실패하면 종료 코드 1로 끝납니다. 콘솔 오류와 실패한 요청은 주소를 주거나 `--reload`·`--isolated`를 붙여 새 탭에서 다시 열 때만 모읍니다. `--isolated`는 로그인 정보가 없는 별도 창에서 열어 비로그인 방문자 화면을 확인합니다.
 
-## 사람에게 넘기기(handoff, session)
+## 로그인(session, handoff)
 
 ```bash
 node scripts/cu.mjs web session "홍길동" --url example.com
-node scripts/cu.mjs web handoff "로그인과 추가 인증을 이 창에서 완료해 주세요" --identity "홍길동" --url example.com
+node scripts/cu.mjs web handoff "휴대폰에서 로그인 승인을 눌러 주세요" --identity "홍길동" --url example.com
 ```
 
 `session [계정글자]`는 주소, 비밀번호 칸, 로그인 버튼, 계정 글자를 함께 보고 다음 중 하나를 돌려줍니다.
@@ -387,7 +387,7 @@ node scripts/cu.mjs web handoff "로그인과 추가 인증을 이 창에서 완
 
 `--require LOGGED_IN`처럼 기대 상태를 주면 다를 때 종료 코드 1로 끝납니다.
 
-`handoff "사람이 할 일"`은 로그인, MFA, CAPTCHA처럼 사람이 해야 하는 단계를 넘기는 명령입니다. 창을 정상 크기로 복구해 앞으로 가져오고 "사람 확인 필요" 배너를 띄운 뒤, 사람이 같은 창에서 완료할 때까지 3초마다 확인합니다. 기본 완료 조건은 로그인 벽이 사라지는 것이고, `--identity 계정글자`(그 계정으로 `LOGGED_IN`), `--until-url 주소일부`, `--until-text 글자`로 조건을 더할 수 있습니다. 기본 대기 시간은 600초(`--timeout ms`)이며 넘으면 `code: "handoff_timeout"`으로 끝납니다. 완료 후에는 `session`으로 상태를 다시 확인하고 작업을 이어갑니다.
+`handoff "사람이 할 일"`은 휴대폰 승인처럼 에이전트가 할 수 없는 단계를 넘기는 명령입니다. 로그인 자체는 에이전트가 합니다. 창을 정상 크기로 복구해 앞으로 가져오고 "사람 확인 필요" 배너를 띄운 뒤, 사람이 같은 창에서 완료할 때까지 3초마다 확인합니다. 기본 완료 조건은 로그인 벽이 사라지는 것이고, `--identity 계정글자`(그 계정으로 `LOGGED_IN`), `--until-url 주소일부`, `--until-text 글자`로 조건을 더할 수 있습니다. 기본 대기 시간은 600초(`--timeout ms`)이며 넘으면 `code: "handoff_timeout"`으로 끝납니다. 완료 후에는 `session`으로 상태를 다시 확인하고 작업을 이어갑니다.
 
 ## 세션과 제출
 
@@ -397,16 +397,14 @@ node scripts/cu.mjs web handoff "로그인과 추가 인증을 이 창에서 완
 - 제출 결과는 `--expect`, `--expect-url`, 다시 읽기로 확인합니다. `outcome`이 `unknown`이면 다시 제출하지 않고 결과 화면이나 목록을 먼저 조회합니다.
 - 결제, 송금, 계약, 계정 삭제, 최종 접수처럼 비가역적인 작업은 별도 사람 확인을 유지합니다.
 
-## reCAPTCHA
+## 보안문자(reCAPTCHA 포함)
 
-reCAPTCHA 체크와 이미지 문제는 사람이 보이는 Windows Chrome에서 직접 처리합니다. 자동화 도구는 이미지 문제를 풀거나 우회하지 않습니다.
+맡은 계정으로 로그인하거나 맡은 업무를 제출할 때 보안문자가 나오면 에이전트가 화면을 보고 답합니다. 자동으로 풀어 주는 전용 기능은 들어 있지 않습니다.
 
-권장 역할 분담:
-
-1. 자동화가 일반 필드와 첨부 파일을 채웁니다.
+1. 일반 필드와 첨부 파일을 먼저 채웁니다.
 2. `validate`와 스크린샷으로 누락을 확인합니다.
-3. `handoff`로 사람이 같은 창에서 reCAPTCHA를 처리하도록 넘깁니다.
-4. 토큰 만료를 피하도록 사람이 최종 제출을 즉시 확인하거나 실행합니다.
+3. `shot`으로 문제를 보고 답을 입력합니다.
+4. 토큰이 만료되기 전에 바로 제출합니다. 여러 번 틀리면 반복하지 않고 `handoff`로 넘깁니다.
 
 사람이 보고 있는 창과 자동화 연결 창이 다를 수 있으면 `identify` 배너가 보이는지 먼저 확인합니다.
 
@@ -475,7 +473,7 @@ node scripts/cu.mjs web health --close-hung
 4. "0건"은 로그인 만료나 남아 있는 필터·기간 조건일 수 있습니다. `session`, `fetch`의 `loginSuspected`, 다운로드의 `kind: "html"`, 화면의 필터 상태를 확인한 뒤에만 "데이터 없음"이라고 보고합니다.
 5. 클릭 성공은 반영이 아닙니다. `outcome: "done"`이어도 저장된 값, 목록, 상태 글자를 다시 읽어 확인합니다.
 6. 쓰기 요청이 보였으면 재시도하지 않습니다. `writeRequests`가 있거나 `outcome`이 `unknown`이면 이미 반영됐을 수 있으므로 조회로 먼저 확인합니다. 제출·등록처럼 중복되면 안 되는 작업에는 `--idem-key`를 붙입니다.
-7. 로그인 스크립트를 만들지 않습니다. 자동 로그인 반복은 계정 잠금으로 이어질 수 있으므로 비밀번호 칸은 거부하고 `handoff`로 사람이 직접 로그인합니다.
+7. 로그인은 에이전트가 합니다. 같은 비밀번호를 반복 제출하면 계정이 잠길 수 있으므로 거부되면 멈추고 계정부터 확인합니다.
 8. 최소화되거나 너무 작게 줄어든 창은 캡처가 비거나 사이트가 목록을 0개로 그립니다. 증거 저장 전에 창 상태를 자동으로 복구하지만, 결과가 이상하면 `window` 또는 `window maximize` 뒤 다시 읽습니다.
 9. 가상 목록은 내리면서 읽습니다. `collect`의 `reachedEnd`로 끝까지 읽었는지 확인합니다.
 10. 원격 연결로 파일 내용을 보내는 업로드는 50MB 근처에서 실패합니다. 45MB를 넘는 파일은 Windows 경로를 Chrome이 직접 읽는 경로로 자동 전환되며, 결과의 `mode`와 `attached`로 확인합니다.
@@ -523,7 +521,7 @@ node scripts/cu.mjs web health --close-hung
   "mode": "write",
   "profile": "work-a",
   "steps": [
-    {"id": "login", "action": "handoff", "reason": "로그인을 완료해 주세요", "identity": "홍길동", "timeout": 600000},
+    {"id": "login", "action": "handoff", "reason": "휴대폰에서 로그인 승인을 눌러 주세요", "identity": "홍길동", "timeout": 600000},
     {"id": "name", "action": "type", "label": "표시 이름", "value": "새 이름", "require_empty": false},
     {"id": "amount", "action": "setValue", "selector": "#amount", "value": "15000", "numeric": true},
     {"id": "kind", "action": "pick", "selector": "#kind", "value": "정확한 항목"},
@@ -603,7 +601,7 @@ shots/browser_YYYYMMDD_HHMMSS/
 | `duplicate` | 같은 `--idem-key` 작업이 이미 실행됐거나 결과가 불명입니다. 결과를 먼저 확인하고 정말 필요할 때만 `--repeat`를 붙입니다. |
 | `busy` | 같은 Chrome에서 다른 쓰기 작업이 진행 중입니다. 끝난 뒤 다시 실행합니다. |
 | `stopped` | 중지 파일이 있습니다. 사용자가 재개를 원할 때 `node scripts/cu.mjs resume`을 실행합니다. |
-| `secret_field`, `not_empty` | 비밀번호 칸은 `handoff`로 사람이 입력합니다. 이미 내용이 있는 칸은 덮어쓸지 사용자에게 확인합니다. |
+| `not_empty` | 이미 내용이 있는 칸은 덮어쓸지 사용자에게 확인합니다. |
 | `handoff_timeout`, `watchdog` | 사람이 창에서 완료했는지 확인한 뒤 다시 실행하거나 `--timeout`, `--watchdog-ms`를 늘립니다. |
 | Chrome 연결은 되지만 창이 안 보임 | 전용 프로필 Chrome을 닫고 웹 명령을 다시 실행합니다. 자동 실행기는 유효한 Windows 창 핸들이 없는 연결을 정상으로 처리하지 않습니다. |
 | 연결한 프로필의 Chrome이 자동화 연결 없이 열려 있음 | 프로젝트 밖 프로필은 강제로 종료하지 않습니다. 사람이 작업을 저장하고 그 Chrome 창을 닫은 뒤 다시 실행합니다. |
@@ -611,7 +609,7 @@ shots/browser_YYYYMMDD_HHMMSS/
 | 파일 업로드 경로 오류 | `C:\...` 형식의 Windows 절대 경로를 사용하고 파일 존재 여부를 확인합니다. |
 | 다운로드 결과가 `kind: "html"` | 파일 대신 화면이 내려왔습니다. `session`으로 로그인 상태와 권한을 확인합니다. |
 | 폼 제출이 막힘 | `validate` 결과, `maxlength`, 숫자 `step`, 연계 필드 순서, 세션 만료를 확인합니다. 필요하면 `reload` 후 다시 입력합니다. |
-| reCAPTCHA가 만료됨 | 사람이 같은 식별 창에서 처리한 직후 최종 제출합니다. 자동으로 이미지 문제를 풀지 않습니다. |
+| reCAPTCHA가 만료됨 | 다시 답한 직후 바로 최종 제출합니다. |
 
 문제 해결을 위해 일반 Chrome 전체를 강제 종료하지 않습니다. 전용 프로필 경로가 명확한 경우에만 해당 프로세스를 정리합니다.
 

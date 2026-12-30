@@ -642,7 +642,7 @@ function usage() {
   check | doctor                       패키지·Windows 연결·앱 준비 상태
   stop | resume | status               조작 중지 장치(state\\STOP)
 
-웹 (Windows·네이티브 Linux Chrome, 계정별 전용 프로필, --url 주소일부로 탭 지정)
+웹 (Windows·네이티브 Linux·macOS Chrome, 계정별 전용 프로필, --url 주소일부로 탭 지정)
   web pages|ping|health [--close-hung]|profiles
   web goto URL [--new-tab] | reload | read [--selector S] [--frame F|all] | frames | inspect [--aria] [--frame all]
   web find|clicktext 글자 [--exact|--contains] [--nth N] [--within S] [--frame F|auto] [--force]

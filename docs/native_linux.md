@@ -17,3 +17,14 @@ node scripts/browser_workflow.mjs doctor --profile work
 기존 dry-run, stop/resume, 대상 탭 확인, 쓰기 결과 확인 및 화면 증거 기능을 유지한다. `web unpin --profile 이름`은 고정 탭을 해제한다. 원격 사이트 변경·발송은 각 작업의 사용자 승인 범위에 따라 수행한다.
 
 검증: 실제 Chrome 로컬 페이지 열기/입력/클릭/dry-run/읽기/캡처, CDP 레시피 실행 및 audit PASS. 기존 cu-cli, browser-workflow 테스트와 web-helpers 37개 PASS. 모든 웹사이트·Windows 데스크톱 기능의 전체 호환성을 의미하지 않는다.
+
+## macOS
+
+같은 웹 명령을 macOS에서도 쓴다. Node.js 22 이상과 Google Chrome이 필요하다. ZIP의 `.bat`은 쓰지 않고, 압축을 푼 폴더에서 위 명령을 그대로 실행한다. 첫 웹 작업 때 `playwright-core`를 내려받으므로 인터넷이 필요하다.
+
+- Chrome은 `/Applications`와 `~/Applications`에서 찾는다. 다른 곳이면 `CU_CHROME_PATH`에 앱 안쪽의 실행 파일까지 적는다.
+- 프로필은 `state/mac/chrome-profiles/<이름>`에 생긴다. 상태 폴더를 바꾸는 변수는 Linux와 같은 `CU_STATE_DIR_LINUX`다.
+- `web script` 안에서 단축키를 누를 때는 Control 대신 `ControlOrMeta`를 쓴다.
+- 되는 것은 웹 작업뿐이다. macOS 앱 조작과 메신저 백업은 지원하지 않는다.
+
+**실제 Mac에서는 아직 실행해 보지 못했다.** Linux에서 macOS로 가장해 같은 코드 경로만 확인했다.

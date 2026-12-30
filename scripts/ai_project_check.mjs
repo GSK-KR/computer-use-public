@@ -140,7 +140,7 @@ const capabilities = [
   }),
   capability({
     id: 'web-automation',
-    label: 'Windows·Linux Chrome 웹 작업(계정별 프로필·스니펫·검증)',
+    label: 'Windows·Linux·macOS Chrome 웹 작업(계정별 프로필·스니펫·검증)',
     files: ['scripts/cu.mjs', 'scripts/cu_web.ps1', 'scripts/chrome_cdp_runner.mjs', 'scripts/lib/web_helpers.mjs', 'scripts/lib/chrome_profiles.ps1', 'scripts/chrome_profiles.ps1'],
     command: 'node .\\scripts\\cu.mjs web pages',
   }),
@@ -197,7 +197,7 @@ const capabilities = [
   }),
   capability({
     id: 'windows-chrome-workflow',
-    label: 'Windows·Linux Chrome 웹 자동화',
+    label: 'Windows·Linux·macOS Chrome 웹 자동화',
     files: ['scripts/browser_workflow.mjs', 'scripts/chrome_cdp_runner.mjs', 'scripts/cu_web.ps1', 'scripts/ensure_windows_chrome_cdp.ps1'],
     command: 'node .\\scripts\\browser_workflow.mjs doctor',
   }),
@@ -221,7 +221,7 @@ const report = {
   },
   runtime: {
     platform: process.platform,
-    session: process.platform === 'win32' ? 'windows-native' : (isWsl ? 'wsl' : (isNativeLinux() ? 'linux-native' : 'non-windows')),
+    session: process.platform === 'win32' ? 'windows-native' : (isWsl ? 'wsl' : (isNativeLinux() ? (process.platform === 'darwin' ? 'mac-native' : 'linux-native') : 'non-windows')),
     node: process.version,
     windowsPowerShell,
     windowsReachable,

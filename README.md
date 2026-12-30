@@ -20,7 +20,7 @@
 
 WSL은 없어도 됩니다. 이 폴더의 도구는 Windows만으로 동작합니다. WSL은 예전 백업 파일 검사나 추가 검수 같은 일부 선택 기능에서만 사용할 수 있으며, 기본 설치와 카카오톡/위챗 백업은 WSL 점검 때문에 멈추지 않습니다.
 
-Ubuntu 같은 Linux에서는 Chrome 웹 작업만 사용할 수 있습니다. 사용 방법은 `docs/native_linux.md`를 봅니다. Windows 앱 조작과 카카오톡/위챗 백업은 Windows에서 실행합니다.
+Ubuntu 같은 Linux와 macOS에서는 Chrome 웹 작업만 사용할 수 있습니다. macOS는 실제 Mac에서 아직 확인하지 못했습니다. 사용 방법은 `docs/native_linux.md`를 봅니다. Windows 앱 조작과 카카오톡/위챗 백업은 Windows에서 실행합니다.
 
 ## 설치
 

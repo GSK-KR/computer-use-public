@@ -140,7 +140,9 @@ function chooseFile(config, field, envWsl, envWin, fallback) {
   return explicit ? resolveWslPath(explicit) : resolveWslPath(fallback);
 }
 
+// 웹 작업은 네이티브 Linux와 macOS가 같은 실행 경로(linux_web.mjs)를 쓴다.
 export function isNativeLinux() {
+  if (process.platform === 'darwin') return true;
   if (process.platform !== 'linux' || process.env.WSL_INTEROP || process.env.WSL_DISTRO_NAME) return false;
   try { return !/microsoft|wsl/iu.test(readFileSync('/proc/version', 'utf8')); } catch { return false; }
 }
@@ -148,9 +150,9 @@ export function isNativeLinux() {
 export function loadPathConfig(options = {}) {
   if (isNativeLinux()) {
     const root = resolve(env('CU_REPO_ROOT_LINUX') || defaultRepoRoot);
-    const state = resolve(env('CU_STATE_DIR_LINUX') || join(root, 'state', 'linux'));
+    const state = resolve(env('CU_STATE_DIR_LINUX') || join(root, 'state', process.platform === 'darwin' ? 'mac' : 'linux'));
     const shots = join(state, 'shots');
-    const result = { schema: 'computer-use.path-config.v1', platform: 'linux', configLoaded: false,
+    const result = { schema: 'computer-use.path-config.v1', platform: process.platform === 'darwin' ? 'mac' : 'linux', configLoaded: false,
       configFile: join(state, 'config.json'), defaultConsolePort: 8766,
       chromeCdpPort: Number(env('CU_CHROME_CDP_PORT') || 9224), agentProvider: 'claude',
       allowCloudOcr: false, allowCloudTranslation: false, sqlite3Path: 'sqlite3',

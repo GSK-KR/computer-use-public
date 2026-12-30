@@ -766,7 +766,7 @@ export async function setValue(scope, selector, value, { mode = 'fill', timeout 
   } else if (mode === 'keys') {
     await locator.click({ timeout });
     const page = pageOf(scope);
-    await page.keyboard.press('Control+A');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
     await page.keyboard.press('Delete');
     await locator.pressSequentially(text, { delay: 15, timeout: Math.max(timeout, text.length * 60) });
   } else {

@@ -430,7 +430,7 @@ process.on('unhandledRejection', (reason) => {
 // Windows Node가 UV_HANDLE_CLOSING 단언으로 죽으므로(종료 코드 9) exitCode만 정하고 자연 종료한다.
 async function runProbe() {
   try {
-    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows 또는 네이티브 Linux에서 실행해야 합니다.');
+    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows, 네이티브 Linux, macOS에서 실행해야 합니다.');
     if (action === 'ping') {
       const state = await probeBrowser();
       emit({ ok: true, port: Number(port), profile, ...state });
@@ -450,7 +450,7 @@ async function runProbe() {
 
 async function runMain() {
   try {
-    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows 또는 네이티브 Linux에서 실행해야 합니다.');
+    if (process.platform !== 'win32' && !isNativeLinux()) throw new Error('Windows, 네이티브 Linux, macOS에서 실행해야 합니다.');
     if (!action) throw new Error('작업 이름이 없습니다.');
     if (STOPPABLE.has(action) && stopRequested()) {
       const stopped = new Error('중지 파일(state\\STOP)이 있어 조작 명령을 거부합니다. 재개하려면 cu resume을 실행하세요.');
